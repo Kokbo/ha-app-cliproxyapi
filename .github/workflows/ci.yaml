@@ -95,8 +95,9 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      # The base image is the BUILD_FROM default in the Dockerfile, exactly as
-      # the Supervisor builds it (build.yaml is deprecated).
+      # The Dockerfile is built as is, exactly as the Supervisor builds it
+      # (build.yaml is deprecated, so no BUILD_FROM is passed). Base images
+      # must be pinned by digest.
       - name: Read build settings
         id: info
         env:
@@ -104,8 +105,9 @@ jobs:
         run: |
           version="$(sed -nE 's/^version: "?([^"]+)"?$/\1/p' cliproxyapi/config.yaml)"
           upstream="$(sed -nE "s/^ARG CLIPROXYAPI_${ARCH^^}=(.*)$/\1/p" cliproxyapi/Dockerfile)"
-          base="$(sed -nE 's/^ARG BUILD_FROM=(.*)$/\1/p' cliproxyapi/Dockerfile)"
-          test -n "$base" || { echo "::error::no ARG BUILD_FROM default in Dockerfile"; exit 1; }
+          base="$(sed -nE 's/^FROM ([^[:space:]]+).*$/\1/p' cliproxyapi/Dockerfile)"
+          unpinned="$(grep -E '^(FROM|# syntax=)' cliproxyapi/Dockerfile | grep -vE '@sha256:[0-9a-f]{64}' || true)"
+          test -z "$unpinned" || { echo "::error::not pinned by digest: $unpinned"; exit 1; }
           grep -qE "^  - ${ARCH}$" cliproxyapi/config.yaml \
             || { echo "::error::${ARCH} is not in config.yaml arch"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
