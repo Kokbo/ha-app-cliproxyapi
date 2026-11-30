@@ -1,5 +1,18 @@
 # Changelog
 
+## 8.1.8-1
+
+- Keep the app's data (config, API keys, OAuth tokens) in the app's own
+  config folder instead of Home Assistant's config folder, replacing the
+  `config` folder mapping that Supervisor deprecated in 2023. The first start
+  copies `cliproxyapi/` from Home Assistant's config folder, so nothing needs
+  to be set up again; the paths inside the app (`/config/cliproxyapi/...`)
+  don't change. The data is now part of the app's backups.
+- The app can no longer write to Home Assistant's config folder. It keeps
+  read-only access for this release, only to copy the old data. Once
+  everything works, delete the old `cliproxyapi` folder from Home Assistant's
+  config folder: it still holds copies of your keys and tokens.
+
 ## 8.1.8
 
 - The app version now equals the CLIProxyAPI release it ships (this is still

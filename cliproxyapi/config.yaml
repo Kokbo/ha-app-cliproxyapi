@@ -3,7 +3,7 @@ name: CLIProxyAPI
 # Dockerfile). An app-only change to the same release gets a suffix, for
 # example "8.1.8-1". Supervisor offers an update whenever it changes.
 # renovate: datasource=github-releases depName=router-for-me/CLIProxyAPI
-version: "8.1.8"
+version: "8.1.8-1"
 slug: cliproxyapi
 description: >-
   Wraps router-for-me/CLIProxyAPI as a Home Assistant app. Exposes an
@@ -21,7 +21,15 @@ ports:
 ports_description:
   "8317/tcp": CLIProxyAPI HTTP API
 map:
-  - config:rw
+  # The app's own folder, mounted at /config: runtime config.yaml, API keys
+  # and OAuth tokens. Part of the app's backups.
+  - type: app_config
+    read_only: false
+  # Read-only, only so the first start of 8.1.8-1 can copy the data that
+  # 8.1.8 and earlier kept in Home Assistant's config folder. To be removed
+  # in a later release.
+  - type: homeassistant_config
+    read_only: true
 ingress: true
 ingress_port: 7681
 panel_icon: mdi:console
