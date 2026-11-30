@@ -1,10 +1,9 @@
-# syntax=docker/dockerfile:1.29
+# syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
-# BUILD_FROM is the multi-platform HA base image (formerly build_from in the
-# deprecated build.yaml). Declared before FROM so it is usable there.
-ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24
-
-FROM ${BUILD_FROM}
+# The multi-platform Home Assistant base image (Alpine, s6-overlay, bashio),
+# pinned by its index digest; Renovate updates tag and digest. Supervisor
+# builds this FROM as is: without build.yaml it passes no BUILD_FROM.
+FROM ghcr.io/home-assistant/base:3.24@sha256:5021aac8a4b7f2a1397e23a9749dfe9f736463ffa471df6b200216c68d530fe6
 
 # amd64 / aarch64, passed by the Supervisor and by CI.
 ARG BUILD_ARCH
