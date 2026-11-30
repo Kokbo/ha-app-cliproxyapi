@@ -86,6 +86,15 @@ read_key() {
     '
 }
 
+# True if the container log contains $1. The log is read into a variable
+# first: in `docker logs | grep -q` under pipefail, grep exits on the first
+# match, docker logs dies of SIGPIPE, and the pipeline reports "not found".
+log_has() {
+    local log
+    log="$(docker logs "${NAME}" 2>&1)"
+    grep -qF -- "$1" <<< "${log}"
+}
+
 http_status() {
     curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' "$@"
 }
@@ -116,7 +125,7 @@ if [[ "${modes}" != "600 700 " ]]; then
 fi
 echo "Config seeded with a generated API key; permissions ${modes}"
 
-if docker logs "${NAME}" 2>&1 | grep -qF "${key}"; then
+if log_has "${key}"; then
     fail "The API key was written to the log"
 fi
 echo "API key not in the log"
@@ -150,7 +159,7 @@ second_key="$(read_key)"
 if [[ "${second_key}" != "${key}" ]]; then
     fail "API key changed after recreating the container"
 fi
-if docker logs "${NAME}" 2>&1 | grep -qF "seeding from example"; then
+if log_has "seeding from example"; then
     fail "config.yaml was seeded again after recreating the container"
 fi
 status="$(http_status --header "Authorization: Bearer ${key}" "http://127.0.0.1:${API_PORT}/v1/models")"
