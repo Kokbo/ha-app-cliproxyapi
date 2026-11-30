@@ -9,7 +9,8 @@
 
 A single-app Home Assistant repository that builds and runs
 [router-for-me/CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)
-as an HA app (called add-ons before Home Assistant 2026.2) — an OpenAI- / Claude-compatible HTTP proxy fronted by your
+as a Home Assistant app (called an add-on before Home Assistant 2026.2): an
+OpenAI- and Claude-compatible HTTP proxy fronted by your
 Claude Code, Codex, Gemini, Grok/xAI, and other OAuth subscriptions.
 
 ## Apps in this repository
@@ -29,18 +30,29 @@ Claude Code, Codex, Gemini, Grok/xAI, and other OAuth subscriptions.
 
 ### As a local repository
 
-1. Copy or clone this entire repository into `/addons/` on the HA host so the
-   layout is `/addons/ha-app-cliproxyapi/cliproxyapi/...`.
+1. Copy or clone this entire repository into the local apps folder on the HA
+   host so the layout is `/addons/ha-app-cliproxyapi/cliproxyapi/...`. The
+   SSH and Samba apps show that folder as `/addons` (or `/local_apps` in
+   versions that use the Supervisor 2026.07 folder names).
 2. **Settings → Apps → App store**, three-dot menu → **Check for
    updates**. The app shows up under "Local apps".
 
 ## Updates
 
-New stable CLIProxyAPI releases are picked up automatically: a daily workflow
-bumps the app, builds and starts it for every arch, and only then updates
-`main`. See
-[Updating CLIProxyAPI](cliproxyapi/DOCS.md#updating-cliproxyapi) for
-failures and manual updates.
+The app version is the CLIProxyAPI release it ships (app `8.1.8` runs
+CLIProxyAPI `v8.1.8`; an app-only change gets a suffix such as `8.1.8-1`), and
+Home Assistant offers an update whenever it changes.
+
+New upstream releases are picked up by [Renovate](renovate.json) once they are
+three days old, in one PR that moves the pinned release tarballs (tag and
+SHA-256 per architecture) and the app version together. CI checks that they
+agree, then builds and starts the app on aarch64 and amd64 the way Supervisor
+does. Patch releases merge on their own once CI passes; minor and major
+releases wait for review. Each new version gets a
+[CHANGELOG](cliproxyapi/CHANGELOG.md) entry linking upstream's release notes
+and a [GitHub release](https://github.com/Kokbo/ha-app-cliproxyapi/releases).
+See [Updating CLIProxyAPI](cliproxyapi/DOCS.md#updating-cliproxyapi) for the
+details.
 
 Tested target: Home Assistant Yellow (CM4, `aarch64`). The build also targets
 `amd64`.
