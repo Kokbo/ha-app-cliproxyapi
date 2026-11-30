@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the built app image the way Supervisor does and checks that:
-#   - s6-overlay runs as PID 1 (config.yaml has `init: false`);
+#   - s6-overlay (s6-svscan) runs as PID 1 (config.yaml has `init: false`);
 #   - CLIProxyAPI becomes healthy (/healthz and the Docker HEALTHCHECK);
 #   - the first boot seeds config.yaml with a generated API key, keeps the
 #     config private, and never writes the key to the log;
@@ -95,9 +95,11 @@ start
 wait_healthy
 echo "Healthy after ${SECONDS}s"
 
+# s6-overlay v3's /init execs into s6-svscan, which then stays PID 1. With
+# Docker's init (`init: true`) PID 1 would be docker-init/tini instead.
 pid1="$(docker exec "${NAME}" cat /proc/1/cmdline | tr '\0' ' ')"
-if [[ "${pid1}" != /init* && "${pid1}" != */init\ * ]]; then
-    fail "PID 1 is '${pid1}', expected s6-overlay's /init"
+if [[ "${pid1}" != */s6-svscan\ * ]]; then
+    fail "PID 1 is '${pid1}', expected s6-overlay's s6-svscan"
 fi
 echo "PID 1 is s6-overlay: ${pid1}"
 
