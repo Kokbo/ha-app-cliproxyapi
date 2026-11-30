@@ -133,35 +133,10 @@ jobs:
           cache-from: type=gha,scope=cliproxyapi-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=cliproxyapi-${{ matrix.arch }}
 
-      - name: Start add-on and wait until /healthz answers and Docker reports healthy
-        run: |
-          data="$RUNNER_TEMP/data" config="$RUNNER_TEMP/config"
-          mkdir -p "$data" "$config"
-          echo '{}' > "$data/options.json"
-          docker run -d --name addon --platform ${{ matrix.platform }} \
-            -p 127.0.0.1:8317:8317 -v "$data:/data" -v "$config:/config" \
-            local/cliproxyapi:${{ matrix.arch }}
-          port_ok=false
-          for i in $(seq 1 120); do
-            if [ "$(docker inspect -f '{{.State.Running}}' addon)" != true ]; then
-              echo "::error::container exited"; exit 1
-            fi
-            if ! $port_ok && curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8317/healthz; then
-              port_ok=true; echo "/healthz answered after ~$((i * 2))s"
-            fi
-            health="$(docker inspect -f '{{.State.Health.Status}}' addon)"
-            if $port_ok && [ "$health" = healthy ]; then
-              echo "HEALTHCHECK healthy after ~$((i * 2))s"
-              sudo test -s "$config/cliproxyapi/config.yaml" \
-                || { echo "::error::config.yaml was not seeded"; exit 1; }
-              exit 0
-            fi
-            [ "$health" = unhealthy ] && { echo "::error::HEALTHCHECK reports unhealthy"; docker inspect -f '{{json .State.Health}}' addon; exit 1; }
-            sleep 2
-          done
-          echo "::error::not healthy within 240s (port_ok=$port_ok, health=$health)"
-          exit 1
-
-      - name: Container log
-        if: always()
-        run: docker logs addon 2>&1 || true
+      # Starts the image the way Supervisor does: /data/options.json and the
+      # mapped config folder. See the script for everything it checks.
+      - name: Smoke test
+        env:
+          ARCH: ${{ matrix.arch }}
+          PLATFORM: ${{ matrix.platform }}
+        run: .github/scripts/smoke-test.sh "local/cliproxyapi:${ARCH}" "${PLATFORM}"
