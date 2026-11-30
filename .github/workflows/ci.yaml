@@ -51,6 +51,9 @@ jobs:
       # comes from a separate datasource.
       - name: App version matches the CLIProxyAPI pins
         run: .github/scripts/check-version.sh
+      # Scratch repos with a stub gh and a remote that rejects a push.
+      - name: Test the changelog and release scripts
+        run: .github/scripts/test-release-scripts.sh
 
   workflow-lint:
     name: Workflow and Dockerfile lint
