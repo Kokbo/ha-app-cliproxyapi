@@ -30,8 +30,10 @@ Claude Code, Codex, Gemini, Grok/xAI, and other OAuth subscriptions.
 
 ### As a local repository
 
-1. Copy or clone this entire repository into `/addons/` on the HA host so the
-   layout is `/addons/ha-app-cliproxyapi/cliproxyapi/...`.
+1. Copy or clone this entire repository into the local apps folder on the HA
+   host so the layout is `/addons/ha-app-cliproxyapi/cliproxyapi/...`. The
+   SSH and Samba apps show that folder as `/addons` (or `/local_apps` in
+   versions that use the Supervisor 2026.07 folder names).
 2. **Settings → Apps → App store**, three-dot menu → **Check for
    updates**. The app shows up under "Local apps".
 

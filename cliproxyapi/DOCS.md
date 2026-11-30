@@ -29,7 +29,8 @@ local CLIProxyAPI install:
 
 1. In Home Assistant, **Settings → Apps → App store**, three-dot menu →
    **Repositories**. Add `https://github.com/Kokbo/ha-app-cliproxyapi`, or
-   copy the parent directory into `/addons/` and use **Check for updates**.
+   copy the parent directory into the local apps folder (`/addons/`, or
+   `/local_apps/` in newer SSH and Samba apps) and use **Check for updates**.
 2. Open **CLIProxyAPI** and click **Install**. Home Assistant builds the app
    on your device: it downloads upstream's release build of CLIProxyAPI for
    your architecture and checks it against a pinned SHA-256.
