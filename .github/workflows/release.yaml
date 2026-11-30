@@ -1,0 +1,72 @@
+name: Release
+
+# After a change to the app version reaches main:
+#   1. changelog: if it came from a Renovate PR that didn't edit CHANGELOG.md,
+#      add the entry (linking the upstream release notes) and push it.
+#   2. release: tag v<version> on that commit and publish a GitHub release
+#      with the changelog entry, unless the tag or release exists. Covers
+#      versions bumped by hand too.
+#
+# Both jobs live in one workflow because a push made with GITHUB_TOKEN starts
+# no other workflows. workflow_dispatch publishes the current version of main
+# if it has no release yet (the first release, or after a failed run).
+
+on:
+  push:
+    branches: [main]
+    paths: [cliproxyapi/config.yaml]
+  workflow_dispatch:
+
+permissions: {}
+
+# Two merges in a row must not race each other's push to main or create the
+# same release twice; runs queue in order and are never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  changelog:
+    name: Add changelog entry after Renovate update
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes the changelog commit to main
+      pull-requests: read # finds the PR behind the commit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # zizmor: ignore[artipacked] this job pushes with git
+          fetch-depth: 0
+
+      - name: Update changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: .github/scripts/update-changelog.sh
+
+  # After the changelog job, so the notes include the new entry.
+  release:
+    name: Publish GitHub release
+    needs: changelog
+    if: ${{ !cancelled() && (needs.changelog.result == 'success' || needs.changelog.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # creates the tag and the release
+    steps:
+      # The newest main, including a changelog commit pushed by the job above.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      # On a push, release the commit that changed the version (main may have
+      # moved on); on a manual run, main's current version.
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ github.event_name == 'push' && github.sha || 'HEAD' }}
+        run: .github/scripts/create-release.sh
