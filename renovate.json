@@ -28,7 +28,7 @@
       ]
     },
     {
-      "description": "App version in config.yaml, kept equal to the CLIProxyAPI release.",
+      "description": "App version in config.yaml, kept equal to the CLIProxyAPI release. The regex versioning reads an app-only suffix (8.1.8-1) as a build number above 8.1.8, not a pre-release below it, so Renovate never proposes dropping it.",
       "customType": "regex",
       "managerFilePatterns": [
         "/^cliproxyapi/config\\.yaml$/"
@@ -36,7 +36,8 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\r?\\nversion: \"(?<currentValue>[^\"]+)\""
       ],
-      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<build>\\d+))?$"
     }
   ],
   "packageRules": [
