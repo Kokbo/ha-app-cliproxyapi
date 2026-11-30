@@ -16,11 +16,36 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s*\\n\\s*[\\w-]+: \"?(?<currentValue>[^\"\\s]+)\"?"
       ]
+    },
+    {
+      "description": "CLIProxyAPI release tarball per arch in the Dockerfile: tag and the tarball's SHA-256 (found through the release's checksums.txt).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^cliproxyapi/Dockerfile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\r?\\nARG CLIPROXYAPI_[A-Z0-9]+=(?<currentValue>v[^@\\s]+)@sha256:(?<currentDigest>[0-9a-f]{64})"
+      ]
+    },
+    {
+      "description": "App version in config.yaml, kept equal to the CLIProxyAPI release. The regex versioning reads an app-only suffix (8.1.8-1) as a build number above 8.1.8, not a pre-release below it, so Renovate never proposes dropping it.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^cliproxyapi/config\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\r?\\nversion: \"(?<currentValue>[^\"]+)\""
+      ],
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<build>\\d+))?$"
     }
   ],
   "packageRules": [
     {
       "description": "One weekly PR for all GitHub Actions and workflow tool updates; wait 3 days after a release so a hijacked tag can be caught before it lands.",
+      "matchFileNames": [
+        ".github/workflows/**"
+      ],
       "matchManagers": [
         "github-actions",
         "custom.regex"
@@ -29,7 +54,10 @@
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "Automerge low-risk Actions and workflow tool updates once CI (lint, shellcheck, build + health check on both arches, zizmor) passes.",
+      "description": "Automerge low-risk Actions and workflow tool updates once CI passes.",
+      "matchFileNames": [
+        ".github/workflows/**"
+      ],
       "matchManagers": [
         "github-actions",
         "custom.regex"
@@ -44,7 +72,7 @@
       "automerge": true
     },
     {
-      "description": "Automerge Docker image patch/digest updates. Minor bumps (Go toolchain, HA base/Alpine) stay manual.",
+      "description": "Automerge Docker image patch/digest updates (HA base image, Dockerfile syntax). Minor bumps stay manual. They reach installed apps with the next app version.",
       "matchManagers": [
         "dockerfile"
       ],
@@ -53,6 +81,38 @@
         "digest"
       ],
       "automerge": true
+    },
+    {
+      "description": "CLIProxyAPI: both tarball pins and the app version in one PR, checked at any time so the app stays in sync. Releases are mutable and ship often, so wait 3 days; Renovate then takes the newest release that old.",
+      "matchPackageNames": [
+        "router-for-me/CLIProxyAPI"
+      ],
+      "groupName": "CLIProxyAPI",
+      "commitMessageTopic": "CLIProxyAPI",
+      "schedule": [
+        "at any time"
+      ],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "CLIProxyAPI patch releases merge once CI has checked the versions, then built, started and tested the app on both arches. Minor and major releases wait for review.",
+      "matchPackageNames": [
+        "router-for-me/CLIProxyAPI"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "A new tarball digest for the same tag would not reach installed apps (the version stays the same) and means upstream re-uploaded a release asset.",
+      "matchPackageNames": [
+        "router-for-me/CLIProxyAPI"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "enabled": false
     }
   ]
 }

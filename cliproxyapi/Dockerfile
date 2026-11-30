@@ -1,51 +1,25 @@
 # syntax=docker/dockerfile:1.29
 
-# Global ARGs — declared before any FROM so they are usable in FROM lines.
 # BUILD_FROM is the multi-platform HA base image (formerly build_from in the
-# deprecated build.yaml). BUILD_ARCH (amd64 / aarch64) is passed by the
-# Supervisor and by CI.
+# deprecated build.yaml). Declared before FROM so it is usable there.
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24
-ARG BUILD_ARCH
-ARG CLIPROXYAPI_VERSION=v8.1.8
-ARG BUILD_DATE=unknown
 
-# -----------------------------------------------------------------------------
-# Stage 1: build CLIProxyAPI from source.
-# Upstream go.mod currently requires Go >= 1.26.0, so we use the matching
-# toolchain image. CLIPROXYAPI_VERSION selects the upstream release tag to clone;
-# pin a tag (not a branch) so rebuilds are reproducible and not served from a
-# stale Docker layer cache.
-# BUILD_ARCH (aarch64 / amd64) is mapped to GOARCH below.
-# Global ARGs go out of scope at FROM, so we re-declare the ones we need.
-# -----------------------------------------------------------------------------
-FROM golang:1.27-alpine AS builder
-
-ARG CLIPROXYAPI_VERSION
-ARG BUILD_ARCH
-ARG BUILD_DATE
-
-RUN apk add --no-cache git ca-certificates
-
-WORKDIR /src
-RUN git clone --depth=1 --branch "${CLIPROXYAPI_VERSION}" \
-      https://github.com/router-for-me/CLIProxyAPI.git . \
-    && git rev-parse HEAD > /src/.commit
-
-RUN case "${BUILD_ARCH}" in \
-      aarch64) GOARCH=arm64 ;; \
-      amd64)   GOARCH=amd64 ;; \
-      *) echo "Unsupported BUILD_ARCH: ${BUILD_ARCH}" >&2; exit 1 ;; \
-    esac && \
-    export GOARCH && \
-    CGO_ENABLED=0 GOOS=linux go build \
-      -ldflags="-s -w -X 'main.Version=${CLIPROXYAPI_VERSION}' -X 'main.Commit=$(cat /src/.commit)' -X 'main.BuildDate=${BUILD_DATE}'" \
-      -o /out/CLIProxyAPI \
-      ./cmd/server/
-
-# -----------------------------------------------------------------------------
-# Stage 2: HA-base runtime image
-# -----------------------------------------------------------------------------
 FROM ${BUILD_FROM}
+
+# amd64 / aarch64, passed by the Supervisor and by CI.
+ARG BUILD_ARCH
+
+# CLIProxyAPI is upstream's static `linux_<arch>_no-plugin` release build
+# (CGO off, no dynamic library plugins), pinned per arch as
+# <tag>@sha256:<SHA-256 of the release tarball>. Upstream's GitHub releases
+# are not immutable, so the checksum keeps the build reproducible and fails it
+# if a tarball is re-uploaded. Renovate updates both lines and `version` in
+# config.yaml in one PR; CI checks that they agree
+# (.github/scripts/check-version.sh).
+# renovate: datasource=github-release-attachments depName=router-for-me/CLIProxyAPI
+ARG CLIPROXYAPI_AMD64=v8.1.8@sha256:4b43724a787d24f01fb09bde8e6b2374a42b167eb9a79208acd32b44977039b7
+# renovate: datasource=github-release-attachments depName=router-for-me/CLIProxyAPI
+ARG CLIPROXYAPI_AARCH64=v8.1.8@sha256:fc0dd172ac19de782aadfea04cae08cc3079e7127ca786990184f2f408ee88b5
 
 LABEL \
     org.opencontainers.image.title="Home Assistant App: CLIProxyAPI" \
@@ -54,18 +28,31 @@ LABEL \
 
 # apk upgrade: the base image's packages are as old as the base image release;
 # upgrading pulls Alpine's security fixes (openssl, krb5, ...) at build time.
-# ttyd: in-addon web terminal for OAuth bootstrap (exposed via HA ingress).
+# ttyd: in-app web terminal for OAuth bootstrap (exposed via HA ingress).
 # bash:  cliproxy-shell entrypoint.
 # nginx: fronts ttyd so only the HA ingress proxy (172.30.32.2) can reach it.
 RUN apk upgrade --no-cache \
     && apk add --no-cache ttyd bash nginx
 
-COPY --from=builder /out/CLIProxyAPI /usr/bin/CLIProxyAPI
+RUN case "${BUILD_ARCH}" in \
+      amd64)   pin="${CLIPROXYAPI_AMD64}" ;; \
+      aarch64) pin="${CLIPROXYAPI_AARCH64}" ;; \
+      *) echo "Unsupported BUILD_ARCH: '${BUILD_ARCH}'" >&2; exit 1 ;; \
+    esac \
+    && tag="${pin%@sha256:*}" \
+    && sha256="${pin#*@sha256:}" \
+    && curl -fsSL --proto '=https' --retry 3 -o /tmp/cliproxyapi.tar.gz \
+      "https://github.com/router-for-me/CLIProxyAPI/releases/download/${tag}/CLIProxyAPI_${tag#v}_linux_${BUILD_ARCH}_no-plugin.tar.gz" \
+    && printf '%s  %s\n' "${sha256}" /tmp/cliproxyapi.tar.gz > /tmp/cliproxyapi.sha256 \
+    && sha256sum -c /tmp/cliproxyapi.sha256 \
+    && tar -xzf /tmp/cliproxyapi.tar.gz -C /tmp cli-proxy-api \
+    && install -m 0755 /tmp/cli-proxy-api /usr/bin/CLIProxyAPI \
+    && rm -f /tmp/cliproxyapi.tar.gz /tmp/cliproxyapi.sha256 /tmp/cli-proxy-api
+
 COPY cliproxyapi.example.yaml /usr/share/cliproxyapi/config.example.yaml
 COPY rootfs/ /
 
 RUN chmod +x \
-        /usr/bin/CLIProxyAPI \
         /usr/local/bin/* \
         /etc/cont-init.d/* \
         /etc/services.d/*/run
@@ -73,7 +60,7 @@ RUN chmod +x \
 # API on the LAN, ttyd auth shell behind HA ingress on 7681.
 EXPOSE 8317 7681
 
-# Supervisor's watchdog restarts the add-on when this turns unhealthy.
+# Supervisor's watchdog restarts the app when this turns unhealthy.
 # Shell form on purpose: `|| exit 1` maps any curl failure to 1 (2 is reserved).
 # hadolint ignore=DL3025
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
