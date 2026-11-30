@@ -11,13 +11,6 @@ on:
         type: string
         required: false
         default: ""
-  workflow_call:
-    inputs:
-      ref:
-        description: Branch, tag or commit SHA to test (empty = the caller's ref)
-        type: string
-        required: false
-        default: ""
 
 permissions:
   contents: read
@@ -54,13 +47,10 @@ jobs:
           for f in "${files[@]}"; do bash -n "$f"; done
           shellcheck --shell=bash "${files[@]}"
           echo "Checked ${#files[@]} scripts"
-      - name: Test update-upstream.sh with sample data
-        run: .github/scripts/test-update-upstream.sh
-      - name: Run update-upstream.sh against upstream (dry run)
-        env:
-          DRY_RUN: "1"
-          GITHUB_TOKEN: ${{ github.token }}
-        run: .github/scripts/update-upstream.sh
+      # Blocks a Renovate PR until the pins and `version` agree; the version
+      # comes from a separate datasource.
+      - name: App version matches the CLIProxyAPI pins
+        run: .github/scripts/check-version.sh
 
   workflow-lint:
     name: Workflow and Dockerfile lint
@@ -106,13 +96,15 @@ jobs:
       # the Supervisor builds it (build.yaml is deprecated).
       - name: Read build settings
         id: info
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           version="$(sed -nE 's/^version: "?([^"]+)"?$/\1/p' cliproxyapi/config.yaml)"
-          upstream="$(sed -nE 's/^ARG CLIPROXYAPI_VERSION=(.*)$/\1/p' cliproxyapi/Dockerfile)"
+          upstream="$(sed -nE "s/^ARG CLIPROXYAPI_${ARCH^^}=(.*)$/\1/p" cliproxyapi/Dockerfile)"
           base="$(sed -nE 's/^ARG BUILD_FROM=(.*)$/\1/p' cliproxyapi/Dockerfile)"
           test -n "$base" || { echo "::error::no ARG BUILD_FROM default in Dockerfile"; exit 1; }
-          grep -qE '^  - ${{ matrix.arch }}$' cliproxyapi/config.yaml \
-            || { echo "::error::${{ matrix.arch }} is not in config.yaml arch"; exit 1; }
+          grep -qE "^  - ${ARCH}$" cliproxyapi/config.yaml \
+            || { echo "::error::${ARCH} is not in config.yaml arch"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "App $version, CLIProxyAPI $upstream, base $base"
 

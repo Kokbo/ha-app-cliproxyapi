@@ -1,5 +1,9 @@
 name: CLIProxyAPI
-version: "0.3.15"
+# The app version is the CLIProxyAPI release it ships (the pins in the
+# Dockerfile). An app-only change to the same release gets a suffix, for
+# example "8.1.8-1". Supervisor offers an update whenever it changes.
+# renovate: datasource=github-releases depName=router-for-me/CLIProxyAPI
+version: "8.1.8"
 slug: cliproxyapi
 description: >-
   Wraps router-for-me/CLIProxyAPI as a Home Assistant app. Exposes an

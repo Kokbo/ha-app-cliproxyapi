@@ -1,16 +1,16 @@
 name: Image scan
 
-# Scans the built add-on image with Trivy: the Alpine packages from the Home
+# Scans the built app image with Trivy: the Alpine packages from the Home
 # Assistant base image, and the Go modules and Go stdlib compiled into the
 # CLIProxyAPI binary. Also scans the Dockerfile for misconfigurations.
 # Report-only (HIGH and CRITICAL, fixable only): findings go to Security ->
 # Code scanning and never fail the run, so an unfixed upstream CVE can't
-# block the daily upstream updates.
+# block Renovate's upstream updates.
 #
-# Kept out of ci.yaml because uploading results needs security-events: write,
-# which update-upstream.yaml's call into ci.yaml doesn't grant. Also runs daily:
-# new CVEs are published without the image changing, and commits pushed by
-# update-upstream.yaml (GITHUB_TOKEN) don't trigger push workflows.
+# Kept out of ci.yaml because uploading results needs security-events: write.
+# Also runs daily: new CVEs are published without the image changing, and
+# changelog commits pushed by release.yaml (GITHUB_TOKEN) don't trigger push
+# workflows.
 
 on:
   push:
@@ -23,7 +23,7 @@ on:
       - "cliproxyapi/**"
       - ".github/workflows/image-scan.yaml"
   schedule:
-    - cron: "41 5 * * *" # 05:41 UTC, after the 03:17 upstream update
+    - cron: "41 5 * * *" # 05:41 UTC
   workflow_dispatch:
 
 permissions:

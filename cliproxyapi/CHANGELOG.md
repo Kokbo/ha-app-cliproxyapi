@@ -1,5 +1,18 @@
 # Changelog
 
+## 8.1.8
+
+- The app version now equals the CLIProxyAPI release it ships (this is still
+  [v8.1.8](https://github.com/router-for-me/CLIProxyAPI/releases/tag/v8.1.8)).
+  An app-only change to the same release gets a suffix, such as `8.1.8-1`.
+- Install upstream's prebuilt `linux_<arch>_no-plugin` release build, checked
+  against a pinned SHA-256, instead of compiling CLIProxyAPI from source on
+  your device. Installs and updates take seconds instead of minutes, and the
+  binary is the one upstream released. Like before, it has no dynamic library
+  plugin support.
+- New CLIProxyAPI releases arrive through Renovate once they are three days
+  old, after CI has built, started and tested the app on both arches.
+
 ## 0.3.15
 
 - Update CLIProxyAPI to [v8.1.8](https://github.com/router-for-me/CLIProxyAPI/releases/tag/v8.1.8) ([changes since v8.1.7](https://github.com/router-for-me/CLIProxyAPI/compare/v8.1.7...v8.1.8)).
