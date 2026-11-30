@@ -199,10 +199,10 @@ fi
 if ! docker exec "${NAME}" test -f "${AUTH_DIR}/smoke.json"; then
     fail "The legacy auth dir was not copied into the app's folder"
 fi
-if ! docker logs "${NAME}" 2>&1 | grep -qF "Copying the data from Home Assistant's config folder"; then
+if ! log_has "Copying the data from Home Assistant's config folder"; then
     fail "The copy was not logged"
 fi
-if docker logs "${NAME}" 2>&1 | grep -qF "${LEGACY_KEY}"; then
+if log_has "${LEGACY_KEY}"; then
     fail "The copied API key was written to the log"
 fi
 if [[ "$(legacy_sums)" != "${legacy_before}" ]]; then
@@ -215,7 +215,7 @@ fi
 docker rm --force "${NAME}" > /dev/null
 start
 wait_healthy
-if docker logs "${NAME}" 2>&1 | grep -qF "Copying the data"; then
+if log_has "Copying the data"; then
     fail "The legacy data was copied again on the next start"
 fi
 echo "Legacy data copied once, legacy folder unchanged, copied key works"
