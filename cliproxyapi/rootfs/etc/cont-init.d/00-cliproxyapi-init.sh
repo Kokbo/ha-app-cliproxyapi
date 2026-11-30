@@ -10,6 +10,24 @@ EXAMPLE_CONFIG=/usr/share/cliproxyapi/config.example.yaml
 # these example keys is listed under api-keys, even next to a real key.
 PLACEHOLDER_KEY_RE='^[[:space:]]*-[[:space:]]*"?your-api-key-[123]"?[[:space:]]*$'
 
+# Up to app 8.1.8 the data lived in Home Assistant's config folder
+# (`map: config`), mounted read-only at /homeassistant now only for this copy.
+# /config is the app's own folder (`map: app_config`). Copy once, into a temp
+# dir first so an interrupted copy is never taken for a finished one; the old
+# folder is left alone.
+LEGACY_DIR=/homeassistant/cliproxyapi
+if [ ! -f "${CONFIG_FILE}" ] && [ -f "${LEGACY_DIR}/config.yaml" ]; then
+    if [ -n "$(find "${CONFIG_DIR}" -type f 2>/dev/null | head -n1)" ]; then
+        bashio::log.warning "${CONFIG_DIR} has files but no config.yaml; not copying the old data from ${LEGACY_DIR}."
+    else
+        bashio::log.notice "Copying the data from Home Assistant's config folder (${LEGACY_DIR}) to the app's own folder (${CONFIG_DIR})."
+        rm -rf "${CONFIG_DIR}" "${CONFIG_DIR}.migrating"
+        cp -a "${LEGACY_DIR}" "${CONFIG_DIR}.migrating"
+        mv "${CONFIG_DIR}.migrating" "${CONFIG_DIR}"
+        bashio::log.notice "Done. Once everything works, delete the old folder 'cliproxyapi' from Home Assistant's config folder; it still holds your API keys and OAuth tokens."
+    fi
+fi
+
 mkdir -p "${AUTH_DIR}"
 
 if [ ! -f "${CONFIG_FILE}" ]; then

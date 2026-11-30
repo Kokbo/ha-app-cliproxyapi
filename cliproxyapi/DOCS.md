@@ -14,7 +14,24 @@ CLIProxyAPI lets local clients (Open WebUI, Cline, Continue, LibreChat, custom
 scripts, etc.) talk to your Claude Code / Codex / Gemini / Antigravity / xAI
 OAuth sessions through standard OpenAI- or Anthropic-shaped HTTP endpoints. The
 app runs the server alongside Home Assistant, persisting OAuth tokens and
-config under `/config/cliproxyapi/`.
+config in the app's own config folder, which the app sees as
+`/config/cliproxyapi/`.
+
+### Where the data lives
+
+The app keeps its data in its own config folder. On the host that is
+`<id>_cliproxyapi/cliproxyapi/` in the app configs folder, which the SSH and
+Samba apps show as `/addon_configs/` (or `/app_configs/` in versions that use
+the Supervisor 2026.07 folder names); `<id>` depends on the repository. The
+folder is part of the app's backups.
+
+Up to app version 8.1.8 the data lived in Home Assistant's own config folder,
+in `cliproxyapi/`. The first start of 8.1.8-1 copies it into the app's folder
+and logs that it did; your keys, tokens and settings carry over. The old
+folder is left in place: delete `cliproxyapi/` from Home Assistant's config
+folder once everything works, because it still holds copies of your API keys
+and OAuth tokens. 8.1.8-1 still mounts Home Assistant's config folder
+read-only for this copy; a later release drops that mount.
 
 There are two ways to log in to providers, neither needing SSH, Samba or a
 local CLIProxyAPI install:
@@ -119,8 +136,9 @@ likely fail. Two workarounds:
   `ssh -L 8085:127.0.0.1:8085 <ha-host>`. Use
   `--oauth-callback-port 8085` if you need to pin the port.
 - **Do the auth on a workstation**, then copy the resulting
-  `~/.cli-proxy-api/*.json` files into `/config/cliproxyapi/.cli-proxy-api/`
-  on the HA host (via the SSH or Samba app).
+  `~/.cli-proxy-api/*.json` files into `cliproxyapi/.cli-proxy-api/` in the
+  app's config folder (see [Where the data lives](#where-the-data-lives)),
+  using the SSH or Samba app.
 
 `codex-oauth-login` has the same problem; prefer `codex-login` (device code
 flow) or the web panel, neither of which needs a callback.
@@ -175,8 +193,8 @@ errors in the app log. To recover:
 - **Terminal:** **Open Web UI**, re-run the relevant `*-login` command, then
   `restart-api`.
 
-Keep a backup of `/config/cliproxyapi/` — losing the auth directory means
-re-doing the OAuth dance for every provider.
+The app's backups include its config folder; keep them — losing the auth
+directory means re-doing the OAuth dance for every provider.
 
 ## Security notes
 
@@ -184,6 +202,10 @@ re-doing the OAuth dance for every provider.
   only reachable through Home Assistant ingress: ttyd listens on loopback and
   an nginx gate on the ingress port admits only the HA ingress proxy
   (`172.30.32.2`), so other apps on the internal network can't reach it.
+- The app only writes to its own config folder. Up to 8.1.8 it had read-write
+  access to Home Assistant's whole config folder (including `secrets.yaml`);
+  8.1.8-1 has read-only access, only to copy the old data, and a later
+  release removes it.
 - The auth dir is `chmod 700` and `config.yaml` is `chmod 600` on every boot.
 - Port 8317 is exposed on your LAN and protected only by `api-keys`; don't
   forward it to the internet.
