@@ -16,9 +16,9 @@ ARG BUILD_ARCH
 # config.yaml in one PR; CI checks that they agree
 # (.github/scripts/check-version.sh).
 # renovate: datasource=github-release-attachments depName=router-for-me/CLIProxyAPI
-ARG CLIPROXYAPI_AMD64=v8.1.16@sha256:f685b3cb7839020f35bf58b1c019173e8bab12d11d258d5a4fc08828f8a06e08
+ARG CLIPROXYAPI_AMD64=v8.1.17@sha256:5856fcefb7b5c1696c47d6dd4c9645812b9305d5e2328ffac49e679ce21e1fbe
 # renovate: datasource=github-release-attachments depName=router-for-me/CLIProxyAPI
-ARG CLIPROXYAPI_AARCH64=v8.1.16@sha256:01fc4f26ccd3b0193ddc1ad79bbcdf837cead1e31affc51f4995f16ca9032560
+ARG CLIPROXYAPI_AARCH64=v8.1.17@sha256:962471854f03a6aa171abc90056623cb4d3508f6786a657d7f6f1e1e25d417f6
 
 LABEL \
     org.opencontainers.image.title="Home Assistant App: CLIProxyAPI" \
