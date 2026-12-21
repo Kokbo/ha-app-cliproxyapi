@@ -1,5 +1,9 @@
 # Changelog
 
+## 8.1.31
+
+- Update CLIProxyAPI to [v8.1.31](https://github.com/router-for-me/CLIProxyAPI/releases/tag/v8.1.31) ([changes since v8.1.29](https://github.com/router-for-me/CLIProxyAPI/compare/v8.1.29...v8.1.31)) ([#48](https://github.com/Kokbo/ha-app-cliproxyapi/pull/48)).
+
 ## 8.1.29
 
 - Update CLIProxyAPI to [v8.1.29](https://github.com/router-for-me/CLIProxyAPI/releases/tag/v8.1.29) ([changes since v8.1.28](https://github.com/router-for-me/CLIProxyAPI/compare/v8.1.28...v8.1.29)) ([#47](https://github.com/Kokbo/ha-app-cliproxyapi/pull/47)).
